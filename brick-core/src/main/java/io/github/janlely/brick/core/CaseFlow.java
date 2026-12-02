@@ -26,7 +26,11 @@ public class CaseFlow<I,O,C,P> implements SubFlow.ISubFlow<I,O,C> {
      * @param flow the case flow
      */
     public CaseFlow(Set<P> value, Flow<I,O,C> flow) {
-        assert SubFlow.ISubFlow.class.isAssignableFrom(flow.getClass());
+        if (!(flow instanceof SubFlow.ISubFlow)) {
+            throw new IllegalArgumentException(
+                "flow must be built via FlowMaker or FlowHelper, got: " +
+                flow.getClass().getSimpleName());
+        }
         this.value = value;
         this.flow = (SubFlow.ISubFlow<I, O, C>) flow;
     }
