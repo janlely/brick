@@ -2,3 +2,7 @@ target
 .idea
 .vscode
 *.iml
+.direnv
+.envrc
+flake.nix
+flake.lock
