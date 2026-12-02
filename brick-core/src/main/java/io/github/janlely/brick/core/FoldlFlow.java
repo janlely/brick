@@ -1,58 +1,51 @@
 package io.github.janlely.brick.core;
 
 import io.github.janlely.brick.common.types.Pair;
-import org.apache.commons.lang3.ClassUtils;
 
 import java.util.List;
 
 /**
- * the foldl flow, like foldl in haskell
- * @param <I> the input type
- * @param <ID> the output type, type of 'b' int haskell's foldl
- * @param <C> the context type
+ * A fold-left flow, like Haskell's {@code foldl}.
+ * Accumulates a result by repeatedly applying a folding function to each
+ * element and the current accumulator.
+ *
+ * @param <I>  the input element type (foldl takes a List&lt;I&gt;)
+ * @param <ID> the accumulator / output type (the 'b' in foldl :: (b -&gt; a -&gt; b) -&gt; b -&gt; [a] -&gt; b)
+ * @param <C>  the context type
  */
-public class FoldlFlow<I,ID,C> implements Flow<List<I>,ID,C>{
+public class FoldlFlow<I, ID, C> implements Flow<List<I>, ID, C> {
+
+    private final String desc;
+    private final Flow<Pair<ID, I>, ID, C> foldFunc;
+    private final ID init;
 
     /**
-     * the description
+     * @param desc     human-readable description
+     * @param init     the initial accumulator value
+     * @param foldFlow the folding function: (accumulator, element) -&gt; newAccumulator
      */
-    private String desc;
-    /**
-     * the foldl function flow
-     */
-    private Flow<Pair<ID,I>,ID,C> foldFunc;
-    /**
-     * the init value of ID
-     */
-    private ID id;
-
-    /**
-     * @param desc the description
-     * @param id the init value of ID
-     * @param foldFlow the fold flow
-     */
-    public FoldlFlow(String desc, ID id, Flow<Pair<ID,I>,ID,C> foldFlow) {
+    public FoldlFlow(String desc, ID init, Flow<Pair<ID, I>, ID, C> foldFlow) {
         this.desc = desc;
         this.foldFunc = foldFlow;
-        this.id = id;
+        this.init = init;
     }
 
     @Override
     public FlowDoc<List<I>, ID, C> getFlowDoc() {
-        return new FlowDoc<>(this.desc, FlowType.FOLDL_FLOW, this.getFlowName());
+        return new FlowDoc<>(desc, FlowType.FOLDL_FLOW, getFlowName());
     }
 
     @Override
     public String getFlowName() {
-        return ClassUtils.getShortClassName(FoldlFlow.class);
+        return FoldlFlow.class.getSimpleName();
     }
 
     @Override
     public ID run(List<I> input, C context) {
-        ID initId = this.id;
+        ID acc = init;
         for (I i : input) {
-            initId = foldFunc.run(new Pair<>(initId, i), context);
+            acc = foldFunc.run(new Pair<>(acc, i), context);
         }
-        return initId;
+        return acc;
     }
 }

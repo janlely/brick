@@ -1,31 +1,45 @@
 package io.github.janlely.brick.core;
 
-import org.apache.commons.lang3.ClassUtils;
-
 /**
- * the flow just for debug
- * @param <I> the input type
+ * A debug trace point that observes the intermediate value and context
+ * without modifying them.
+ *
+ * <p>Usage:
+ * <pre>{@code
+ * new FlowMaker<...>("flow")
+ *   .flowBuilder()
+ *   .pure(...)
+ *   .trace(new TraceFlow<>() {
+ *       public void trace(SomeType input, Context ctx) {
+ *           System.out.println("after step 1: " + input);
+ *       }
+ *   })
+ *   .pure(...)
+ *   .build();
+ * }</pre>
+ *
+ * @param <I> the input/output type (unchanged by trace)
  * @param <C> the context type
  */
-public interface TraceFlow<I,C> extends Flow<I,I,C>{
+public interface TraceFlow<I, C> extends Flow<I, I, C> {
 
     @Override
     default FlowDoc<I, I, C> getFlowDoc() {
-        return new FlowDoc<>("trace", FlowType.TRACE_FLOW, this.getFlowName());
+        return new FlowDoc<>("trace", FlowType.TRACE_FLOW, getFlowName());
     }
 
     @Override
     default String getFlowName() {
-        return ClassUtils.getShortClassName(TraceFlow.class);
+        return TraceFlow.class.getSimpleName();
     }
 
     /**
-     * @param input the input
-     * @param context the context
+     * Observe (but do not modify) the intermediate value and context.
      */
     void trace(I input, C context);
 
-    default I run(final I input, C context) {
+    @Override
+    default I run(I input, C context) {
         trace(input, context);
         return input;
     }

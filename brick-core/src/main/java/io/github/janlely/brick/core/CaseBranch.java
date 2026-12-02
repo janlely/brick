@@ -1,42 +1,35 @@
 package io.github.janlely.brick.core;
 
-import org.apache.commons.lang3.ClassUtils;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiFunction;
 
-
 /**
+ * A switch-case branch implemented as a flow.
+ *
  * @param <I> input type
  * @param <O> output type
  * @param <C> context type
- * @param <P> pattern type
+ * @param <P> pattern (case value) type
  */
-public class CaseBranch<I,O,C,P> implements IMultiBranchFlow<I,O,C,P> {
+public class CaseBranch<I, O, C, P> implements IMultiBranchFlow<I, O, C, P> {
+
+    private final Map<P, SubFlow.ISubFlow<I, O, C>> flowMap = new HashMap<>();
+    private final BiFunction<I, C, P> caseValueFunc;
+    private final String desc;
 
     /**
-     * the flow map
+     * @param desc          human-readable description
+     * @param caseValueFunc function that produces the case discriminator value
+     * @param flows         the case branches
      */
-    private Map<P, SubFlow.ISubFlow<I,O,C>> flowMap = new HashMap<>();
-    /**
-     * the pattern generator
-     */
-    private BiFunction<I,C,P> caseValueFunc;
-    /**
-     * the description
-     */
-    private String desc;
-
-    /**
-     * @param desc the description
-     * @param caseValueFunc the function to generate case value
-     * @param flows the case flows
-     */
-    public CaseBranch(String desc, BiFunction<I,C,P> caseValueFunc, CaseFlow<I,O,C,P> ...flows) {
+    @SafeVarargs
+    public CaseBranch(String desc,
+                      BiFunction<I, C, P> caseValueFunc,
+                      CaseFlow<I, O, C, P>... flows) {
         this.desc = desc;
         this.caseValueFunc = caseValueFunc;
-        for (CaseFlow<I,O,C,P> flow : flows) {
+        for (CaseFlow<I, O, C, P> flow : flows) {
             for (P p : flow.getValue()) {
                 flowMap.put(p, flow.getFlow());
             }
@@ -45,7 +38,7 @@ public class CaseBranch<I,O,C,P> implements IMultiBranchFlow<I,O,C,P> {
 
     @Override
     public String getFlowName() {
-        return IMultiBranchFlow.super.getFlowName() + ":" + ClassUtils.getShortClassName(CaseBranch.class);
+        return IMultiBranchFlow.super.getFlowName() + ":CaseBranch";
     }
 
     @Override
@@ -55,13 +48,18 @@ public class CaseBranch<I,O,C,P> implements IMultiBranchFlow<I,O,C,P> {
 
     @Override
     public SubFlow.ISubFlow<I, O, C> select(P value) {
-        return flowMap.get(value);
+        SubFlow.ISubFlow<I, O, C> flow = flowMap.get(value);
+        if (flow == null) {
+            throw new IllegalStateException(
+                "No case branch found for value: " + value);
+        }
+        return flow;
     }
 
     @Override
     public FlowDoc<I, O, C> getFlowDoc() {
-        FlowDoc<I,O,C> flowDoc = new FlowDoc<>(this.desc, FlowType.BRANCH, this.getFlowName());
-        for (Flow<I,O,C> flow : this.flowMap.values()) {
+        FlowDoc<I, O, C> flowDoc = new FlowDoc<>(desc, FlowType.BRANCH, getFlowName());
+        for (Flow<I, O, C> flow : flowMap.values()) {
             flowDoc.add(flow.getFlowDoc());
         }
         return flowDoc;

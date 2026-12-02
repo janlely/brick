@@ -1,29 +1,24 @@
 package io.github.janlely.brick.core;
 
-import org.apache.commons.lang3.ClassUtils;
-
 import java.util.function.BiConsumer;
 
 /**
- * @param <I> the input type
+ * Modifies the shared context in place during flow execution.
+ * Like Haskell's {@code Reader.local}.
+ *
+ * @param <I> the input type (passed through unchanged)
  * @param <C> the context type
  */
-public class ModifyContext<I,C> implements Flow<I,I,C>{
+public class ModifyContext<I, C> implements Flow<I, I, C> {
+
+    private final BiConsumer<I, C> modifier;
+    private final String desc;
 
     /**
-     * the modifier
+     * @param desc     human-readable description
+     * @param modifier a consumer that mutates the context in place
      */
-    private BiConsumer<I,C> modifier;
-    /**
-     * the description
-     */
-    private String desc;
-
-    /**
-     * @param desc the description
-     * @param modifier the modifier
-     */
-    public ModifyContext(String desc, BiConsumer<I,C> modifier) {
+    public ModifyContext(String desc, BiConsumer<I, C> modifier) {
         this.desc = desc;
         this.modifier = modifier;
     }
@@ -35,29 +30,19 @@ public class ModifyContext<I,C> implements Flow<I,I,C>{
 
     @Override
     public String getFlowName() {
-        return ClassUtils.getShortClassName(ModifyContext.class);
+        return ModifyContext.class.getSimpleName();
     }
 
     @Override
     public I run(I input, C context) {
+        modify(input, context);
         return input;
     }
 
     /**
-     * @param input the input
-     * @param context the context
-     * @return
-     */
-    public C mod(I input, C context) {
-        modify(input, context);
-        return context;
-    }
-
-    /**
-     * @param input the input
-     * @param context the context
+     * Apply the modification to the context (mutates in place).
      */
     public void modify(I input, C context) {
-        this.modifier.accept(input, context);
+        modifier.accept(input, context);
     }
 }

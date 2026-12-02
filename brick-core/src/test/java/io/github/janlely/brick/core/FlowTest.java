@@ -14,6 +14,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static org.junit.Assert.assertEquals;
+
 
 public class FlowTest {
 
@@ -42,7 +44,7 @@ public class FlowTest {
                     return "errored";
                 })
                 .abort(new AbortWhenFlow<>("check token",
-                        (__, context) -> context.getToken() != "hello world",
+                        (__, context) -> !"hello world".equals(context.getToken()),
                         FlowHelper.fromPure(new PureFunction<>("return error message", (__, ___) -> "token wrong"))))
                 .pure(new PureFunction<>("query user info", (__, context) -> UserInfo.builder().userId(1).username(context.getUsername()).build()))
                 .effect(new SideEffect<>("do some effect", (userInfo, context) -> {
@@ -87,8 +89,8 @@ public class FlowTest {
 
         String result1 = flow.run(null, UserSession.builder().token("hello world").username("jay").build());
         String result2 = flow.run(null, UserSession.builder().token("wrong token").username("jay").build());
-        assert result1.equals("0");
-        assert result2.equals("token wrong");
+        assertEquals("0", result1);
+        assertEquals("token wrong", result2);
     }
 
 }

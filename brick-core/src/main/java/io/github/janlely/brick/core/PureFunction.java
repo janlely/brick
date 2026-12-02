@@ -1,47 +1,38 @@
 package io.github.janlely.brick.core;
 
-import org.apache.commons.lang3.ClassUtils;
-
 /**
- * the pure function
- * @param <I> the input type
- * @param <O> the output type
- * @param <C> the contex type
+ * A pure (side-effect-free) computation step.
+ *
+ * @param <I> input type
+ * @param <O> output type
+ * @param <C> context type
  */
-public class PureFunction<I,O,C> implements IPureFunction<I,O,C> {
+public class PureFunction<I, O, C> implements IPureFunction<I, O, C> {
+
+    private final String desc;
+    private final UnitFunction<I, O, C> unit;
 
     /**
-     * the description
+     * @param desc human-readable description
+     * @param unit the computation
      */
-    private String desc;
-
-    /**
-     * compute unit
-     */
-    private UnitFunction<I,O,C> unit;
-
-    /**
-     * @param desc the description
-     * @param unit the unit
-     */
-    public PureFunction(String desc, UnitFunction<I,O,C> unit) {
+    public PureFunction(String desc, UnitFunction<I, O, C> unit) {
         this.desc = desc;
         this.unit = unit;
     }
 
     @Override
     public String getFlowName() {
-        return IPureFunction.super.getFlowName() + ":" + ClassUtils.getShortClassName(PureFunction.class);
+        return IPureFunction.super.getFlowName() + ":PureFunction";
     }
 
     @Override
     public FlowDoc<I, O, C> getFlowDoc() {
-        FlowDoc<I,O,C> flowDoc = new FlowDoc<>(this.desc, FlowType.PURE_FUNCTION, getFlowName());
-        return flowDoc;
+        return new FlowDoc<>(desc, FlowType.PURE_FUNCTION, getFlowName());
     }
 
     @Override
-    public O pureCalculate(final I input, C context) {
-        return this.unit.exec(input,context);
+    public O pureCalculate(I input, C context) {
+        return unit.exec(input, context);
     }
 }
